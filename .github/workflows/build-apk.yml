@@ -1,0 +1,40 @@
+
+name: Build NABD APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "*.zip"
+      - ".github/workflows/build-apk.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Extract project
+        run: |
+          ZIP=$(find . -maxdepth 1 -iname "*.zip" | head -n 1)
+          unzip -q "$ZIP" -d /tmp/nabd
+
+      - name: Build APK
+        run: |
+          gradle -p /tmp/nabd/NABD_Android_Studio_Project :app:assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NABD-debug-APK
+          path: /tmp/nabd/NABD_Android_Studio_Project/app/build/outputs/apk/debug/app-debug.apk
